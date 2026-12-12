@@ -169,11 +169,11 @@ code {
   box-shadow: var(--shadow-soft);
 }
 
-.avatar-code {
-  font-size: 1.9rem;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  color: var(--gold);
+.avatar-logo {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+  display: block;
 }
 
 .project-name {
