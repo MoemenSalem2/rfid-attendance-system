@@ -2,6 +2,8 @@
 
 End-to-end RFID attendance platform combining an ESP32 edge terminal, a parametric 3D-printable enclosure, a NestJS + Prisma + PostgreSQL REST/WebSocket API, and a Next.js + Electron operations dashboard.
 
+- **Interactive Architecture & Pipeline Walkthrough:** [moemensalem2.github.io/rfid-attendance-system](https://moemensalem2.github.io/rfid-attendance-system/) (source in `docs/`)
+
 ## System Architecture
 
 ```mermaid
