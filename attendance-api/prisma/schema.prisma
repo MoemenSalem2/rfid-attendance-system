@@ -1,0 +1,359 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider      = "prisma-client-js"
+}
+
+enum DeviceStatus {
+  ACTIVE
+  DISABLED
+  MAINTENANCE
+}
+
+enum AttendanceEventStatus {
+  ACCEPTED
+  REJECTED
+}
+
+enum AttendanceStatus {
+  ON_TIME
+  LATE
+  ABSENT
+}
+
+enum RejectedReason {
+  UNKNOWN_RFID
+  EMPLOYEE_DISABLED
+  INVALID_DEVICE
+  DUPLICATE_SCAN
+  INVALID_TIMESTAMP
+}
+
+enum ScanType {
+  CHECK_IN
+  CHECK_OUT
+}
+
+enum AttendanceSource {
+  RFID
+  MANUAL
+}
+
+enum ShiftType {
+  FIXED
+  FLEXIBLE
+  SPLIT
+  ROTATING
+}
+
+model Shift {
+  id              String    @id @default(uuid()) @db.Uuid
+  name            String    @db.VarChar(100)
+  type            ShiftType @default(FIXED)
+  
+  startTime       String?   @map("start_time") @db.VarChar(5) // HH:mm
+  endTime         String?   @map("end_time") @db.VarChar(5)   // HH:mm
+  
+  splitStartTime  String?   @map("split_start_time") @db.VarChar(5)
+  splitEndTime    String?   @map("split_end_time") @db.VarChar(5)
+  
+  requiredHours   Float?    @map("required_hours")
+  
+  lateGracePeriodMinutes       Int @default(5) @map("late_grace_period_minutes")
+  earlyLeaveGracePeriodMinutes Int @default(15) @map("early_leave_grace_period_minutes")
+
+  maxLateMinutes               Int? @default(120) @map("max_late_minutes")
+  overtimeThresholdMinutes     Int? @default(30) @map("overtime_threshold_minutes")
+  breakDurationMinutes         Int? @default(0) @map("break_duration_minutes")
+  automaticCheckoutTime        String? @map("automatic_checkout_time") @db.VarChar(5) // HH:mm
+
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at")
+
+  employees       Employee[]
+
+  @@map("shifts")
+}
+
+model Device {
+  id              String            @id @default(uuid()) @db.Uuid
+  deviceName      String?           @map("device_name") @db.VarChar(100)
+  apiKey          String            @unique @map("api_key") @db.VarChar(255)
+  location        String?           @db.VarChar(255)
+  status          DeviceStatus      @default(ACTIVE)
+  lastSeen        DateTime?         @map("last_seen")
+  
+  firmwareVersion String?           @map("firmware_version") @db.VarChar(50)
+  freeHeap        Int?              @map("free_heap")
+  queueSize       Int?              @map("queue_size")
+  uptime          Int?
+  networkStatus   String?           @map("network_status") @db.VarChar(50)
+  cpuLoad         Float?            @map("cpu_load")
+  temperature     Float?
+  ipAddress       String?           @map("ip_address") @db.VarChar(50)
+
+  createdAt       DateTime          @default(now()) @map("created_at")
+
+  attendanceEvents AttendanceEvent[]
+  apiLogs          ApiRequestLog[]
+  commands         DeviceCommand[]
+
+  @@index([apiKey])
+  @@map("devices")
+}
+
+model AttendanceEvent {
+  id             String   @id @default(uuid()) @db.Uuid
+  eventId        String   @unique @map("event_id") @db.VarChar(100)
+  deviceId       String   @map("device_id") @db.Uuid
+  employeeId     String?  @map("employee_id") @db.Uuid
+  rfidUid        String   @map("rfid_uid") @db.VarChar(100)
+  status         AttendanceEventStatus @default(ACCEPTED)
+  scanType       ScanType? @map("scan_type")
+  source         AttendanceSource @default(RFID)
+  employeeNumber String?  @map("employee_number") @db.VarChar(50)
+  employeeName   String?  @map("employee_name") @db.VarChar(200)
+  eventTimestamp DateTime @map("event_timestamp")
+  receivedAt     DateTime @default(now()) @map("received_at")
+
+  device         Device   @relation(fields: [deviceId], references: [id])
+  employee       Employee? @relation(fields: [employeeId], references: [id])
+
+  @@index([eventTimestamp])
+  @@index([rfidUid])
+  @@index([deviceId])
+  @@index([employeeId])
+  @@index([rfidUid, eventTimestamp])
+  @@map("attendance_events")
+}
+
+model RejectedAttendanceEvent {
+  id             String   @id @default(uuid()) @db.Uuid
+  deviceId       String?  @map("device_id") @db.Uuid
+  employeeId     String?  @map("employee_id") @db.Uuid
+  rfidUid        String   @map("rfid_uid") @db.VarChar(100)
+  reason         RejectedReason
+  eventTimestamp DateTime @map("event_timestamp")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  @@index([rfidUid])
+  @@index([reason])
+  @@index([eventTimestamp])
+  @@map("rejected_attendance_events")
+}
+
+model AttendanceRecord {
+  id             String   @id @default(uuid()) @db.Uuid
+  employeeId     String   @map("employee_id") @db.Uuid
+  attendanceDate DateTime @map("attendance_date") @db.Date
+  checkIn        DateTime? @map("check_in")
+  checkOut       DateTime? @map("check_out")
+  workedMinutes  Int      @default(0) @map("worked_minutes")
+  overtimeMinutes Int     @default(0) @map("overtime_minutes")
+  undertimeMinutes Int    @default(0) @map("undertime_minutes")
+  isEarlyDeparture Boolean @default(false) @map("is_early_departure")
+  
+  status         AttendanceStatus?
+  source         AttendanceSource @default(RFID)
+  reason         String?
+  createdByUserId String? @map("created_by_user_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at")
+
+  employee       Employee @relation(fields: [employeeId], references: [id])
+  createdByUser  User?    @relation("AttendanceRecordCreator", fields: [createdByUserId], references: [id])
+
+  manualLogs     ManualAttendanceLog[]
+
+  @@unique([employeeId, attendanceDate])
+  @@map("attendance_records")
+}
+
+model ManualAttendanceLog {
+  id                 String   @id @default(uuid()) @db.Uuid
+  attendanceRecordId String   @map("attendance_record_id") @db.Uuid
+  employeeId         String   @map("employee_id") @db.Uuid
+  createdByUserId    String   @map("created_by_user_id") @db.Uuid
+  action             String   @db.VarChar(50) // MANUAL_CHECK_IN, MANUAL_CHECK_OUT, MANUAL_EDIT, MANUAL_DELETE
+  reason             String?  @db.Text
+  oldValue           Json?    @map("old_value")
+  newValue           Json?    @map("new_value")
+  createdAt          DateTime @default(now()) @map("created_at")
+
+  attendanceRecord   AttendanceRecord @relation(fields: [attendanceRecordId], references: [id])
+  employee           Employee         @relation(fields: [employeeId], references: [id])
+  user               User             @relation("ManualLogCreator", fields: [createdByUserId], references: [id])
+
+  @@index([attendanceRecordId])
+  @@index([employeeId])
+  @@index([createdByUserId])
+  @@map("manual_attendance_logs")
+}
+
+model Employee {
+  id             String   @id @default(uuid()) @db.Uuid
+  employeeNumber String   @unique @map("employee_number") @db.VarChar(50)
+  firstName      String   @map("first_name") @db.VarChar(100)
+  lastName       String   @map("last_name") @db.VarChar(100)
+  email          String?  @db.VarChar(255)
+  department     String?  @db.VarChar(100)
+  rfidUid        String?  @unique @map("rfid_uid") @db.VarChar(100)
+  isActive       Boolean  @default(true) @map("is_active")
+  userId         String?  @unique @map("user_id") @db.Uuid
+  shiftId        String?  @map("shift_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at")
+
+  user             User?             @relation(fields: [userId], references: [id])
+  shift            Shift?            @relation(fields: [shiftId], references: [id])
+  attendanceEvents AttendanceEvent[]
+  attendanceRecords AttendanceRecord[]
+  manualLogs       ManualAttendanceLog[]
+  leaveRequests    LeaveRequest[]
+
+  @@map("employees")
+}
+
+model ApiRequestLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  endpoint   String   @db.VarChar(255)
+  method     String   @db.VarChar(10)
+  clientIp   String?  @map("client_ip") @db.VarChar(100)
+  deviceId   String?  @map("device_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  device     Device?  @relation(fields: [deviceId], references: [id])
+
+  @@map("api_request_logs")
+}
+
+enum UserRole {
+  ADMIN
+  HR
+  SUPERVISOR
+  EMPLOYEE
+}
+
+model User {
+  id           String    @id @default(uuid()) @db.Uuid
+  username     String    @unique @db.VarChar(100)
+  email        String    @unique @db.VarChar(255)
+  passwordHash String    @map("password_hash") @db.VarChar(255)
+  role         UserRole
+  isActive     Boolean   @default(true) @map("is_active")
+  lastLoginAt  DateTime? @map("last_login_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @default(now()) @updatedAt @map("updated_at")
+
+  authLogs                 AuthLog[]
+  createdAttendanceRecords AttendanceRecord[] @relation("AttendanceRecordCreator")
+  manualLogs               ManualAttendanceLog[] @relation("ManualLogCreator")
+  reviewedLeaves           LeaveRequest[] @relation("LeaveReviewer")
+  employee                 Employee?
+
+  @@map("users")
+}
+
+model AuthLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String?  @map("user_id") @db.Uuid
+  username   String?  @db.VarChar(100)
+  action     String   @db.VarChar(50) // LOGIN_SUCCESS, LOGIN_FAILED, LOGOUT
+  ipAddress  String?  @map("ip_address") @db.VarChar(100)
+  timestamp  DateTime @default(now())
+
+  user       User?    @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([username])
+  @@index([timestamp])
+  @@map("auth_logs")
+}
+
+model SystemSetting {
+  key       String   @id @db.VarChar(100)
+  value     String   @db.Text
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@map("system_settings")
+}
+
+model Holiday {
+  id        String   @id @default(uuid()) @db.Uuid
+  date      DateTime @unique @db.Date
+  name      String   @db.VarChar(100)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("holidays")
+}
+
+enum LeaveRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum LeaveRequestType {
+  VACATION
+  SICK_LEAVE
+  BUSINESS_TRIP
+  REMOTE_WORK
+  MATERNITY_PATERNITY
+  UNPAID_LEAVE
+  OTHER
+}
+
+model LeaveRequest {
+  id          String             @id @default(uuid()) @db.Uuid
+  employeeId  String             @map("employee_id") @db.Uuid
+  type        LeaveRequestType
+  startDate   DateTime           @map("start_date") @db.Date
+  endDate     DateTime           @map("end_date") @db.Date
+  reason      String?            @db.Text
+  status      LeaveRequestStatus @default(PENDING)
+  reviewedBy  String?            @map("reviewed_by") @db.Uuid
+  reviewedAt  DateTime?          @map("reviewed_at")
+  createdAt   DateTime           @default(now()) @map("created_at")
+  updatedAt   DateTime           @default(now()) @updatedAt @map("updated_at")
+
+  employee    Employee           @relation(fields: [employeeId], references: [id])
+  reviewer    User?              @relation("LeaveReviewer", fields: [reviewedBy], references: [id])
+
+  @@index([employeeId])
+  @@map("leave_requests")
+}
+
+enum DeviceCommandType {
+  PING
+  RESTART
+  GET_LOGS
+  GET_CONFIG
+  TEST_RFID
+}
+
+enum DeviceCommandStatus {
+  PENDING
+  SENT
+  COMPLETED
+  FAILED
+}
+
+model DeviceCommand {
+  id          String              @id @default(uuid()) @db.Uuid
+  deviceId    String              @map("device_id") @db.Uuid
+  command     DeviceCommandType
+  status      DeviceCommandStatus @default(PENDING)
+  payload     Json?
+  result      Json?
+  createdAt   DateTime            @default(now()) @map("created_at")
+  executedAt  DateTime?           @map("executed_at")
+
+  device      Device              @relation(fields: [deviceId], references: [id])
+
+  @@index([deviceId])
+  @@index([status])
+  @@map("device_commands")
+}

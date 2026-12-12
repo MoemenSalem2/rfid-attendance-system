@@ -1,0 +1,569 @@
+{
+  "info": {
+    "name": "RFID Attendance API (Phase 2, 3.5, 3.8)",
+    "description": "Phase 2, 3.5 & 3.8 Testing Collection including Employees, Attendance Engine, Audit, Timezone handling, Device Health Monitoring, and User Authentication.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health Check",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:3001/api/v1/health",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "3001",
+          "path": ["api", "v1", "health"]
+        }
+      }
+    },
+    {
+      "name": "User Authentication",
+      "item": [
+        {
+          "name": "Login (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"REPLACE_WITH_GENERATED_PASSWORD\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:3001/api/v1/auth/login",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "v1", "auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "Login (Invalid)",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"wrongpassword\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:3001/api/v1/auth/login",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "v1", "auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "Get Me (JWT Protected)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {"key": "Authorization", "value": "Bearer REPLACE_WITH_JWT_TOKEN"}
+            ],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/auth/me",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "v1", "auth", "me"]
+            }
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Authorization", "value": "Bearer REPLACE_WITH_JWT_TOKEN"}
+            ],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/auth/logout",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "v1", "auth", "logout"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Employees",
+      "item": [
+        {
+          "name": "List Employees",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/employees",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "v1", "employees"]
+            }
+          }
+        },
+        {
+          "name": "Create Employee",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"employeeNumber\": \"EMP999\",\n  \"firstName\": \"Test\",\n  \"lastName\": \"User\",\n  \"email\": \"test@university.edu\",\n  \"department\": \"Testing\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:3001/api/v1/employees",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "v1", "employees"]
+            }
+          }
+        },
+        {
+          "name": "ASSIGN RFID Tests",
+          "item": [
+            {
+              "name": "Valid employee",
+              "request": {
+                "method": "POST",
+                "header": [{"key": "Content-Type", "value": "application/json"}],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"rfidUid\": \"NEW12345\"\n}"
+                },
+                "url": {
+                  "raw": "http://localhost:3001/api/v1/employees/REPLACE_WITH_UUID/assign-rfid",
+                  "protocol": "http",
+                  "host": ["localhost"],
+                  "port": "3001",
+                  "path": ["api", "v1", "employees", "REPLACE_WITH_UUID", "assign-rfid"]
+                }
+              }
+            },
+            {
+              "name": "Invalid employee id",
+              "request": {
+                "method": "POST",
+                "header": [{"key": "Content-Type", "value": "application/json"}],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"rfidUid\": \"NEW12345\"\n}"
+                },
+                "url": {
+                  "raw": "http://localhost:3001/api/v1/employees/00000000-0000-0000-0000-000000000000/assign-rfid",
+                  "protocol": "http",
+                  "host": ["localhost"],
+                  "port": "3001",
+                  "path": ["api", "v1", "employees", "00000000-0000-0000-0000-000000000000", "assign-rfid"]
+                }
+              }
+            },
+            {
+              "name": "Duplicate RFID (Already assigned to another)",
+              "request": {
+                "method": "POST",
+                "header": [{"key": "Content-Type", "value": "application/json"}],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"rfidUid\": \"50D24545A\"\n}"
+                },
+                "url": {
+                  "raw": "http://localhost:3001/api/v1/employees/REPLACE_WITH_UUID/assign-rfid",
+                  "protocol": "http",
+                  "host": ["localhost"],
+                  "port": "3001",
+                  "path": ["api", "v1", "employees", "REPLACE_WITH_UUID", "assign-rfid"]
+                }
+              }
+            },
+            {
+              "name": "RFID already assigned to same employee",
+              "request": {
+                "method": "POST",
+                "header": [{"key": "Content-Type", "value": "application/json"}],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"rfidUid\": \"REPLACE_WITH_THEIR_CURRENT_RFID\"\n}"
+                },
+                "url": {
+                  "raw": "http://localhost:3001/api/v1/employees/REPLACE_WITH_UUID/assign-rfid",
+                  "protocol": "http",
+                  "host": ["localhost"],
+                  "port": "3001",
+                  "path": ["api", "v1", "employees", "REPLACE_WITH_UUID", "assign-rfid"]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "DISABLE EMPLOYEE Tests",
+          "item": [
+            {
+              "name": "Valid employee",
+              "request": {
+                "method": "PATCH",
+                "header": [],
+                "url": {
+                  "raw": "http://localhost:3001/api/v1/employees/REPLACE_WITH_UUID/disable",
+                  "protocol": "http",
+                  "host": ["localhost"],
+                  "port": "3001",
+                  "path": ["api", "v1", "employees", "REPLACE_WITH_UUID", "disable"]
+                }
+              }
+            },
+            {
+              "name": "Invalid employee id",
+              "request": {
+                "method": "PATCH",
+                "header": [],
+                "url": {
+                  "raw": "http://localhost:3001/api/v1/employees/00000000-0000-0000-0000-000000000000/disable",
+                  "protocol": "http",
+                  "host": ["localhost"],
+                  "port": "3001",
+                  "path": ["api", "v1", "employees", "00000000-0000-0000-0000-000000000000", "disable"]
+                }
+              }
+            },
+            {
+              "name": "Already disabled employee",
+              "request": {
+                "method": "PATCH",
+                "header": [],
+                "url": {
+                  "raw": "http://localhost:3001/api/v1/employees/REPLACE_WITH_UUID/disable",
+                  "protocol": "http",
+                  "host": ["localhost"],
+                  "port": "3001",
+                  "path": ["api", "v1", "employees", "REPLACE_WITH_UUID", "disable"]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Attendance Scans",
+      "item": [
+        {
+          "name": "First Scan - Check In (ON_TIME)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "X-API-KEY", "value": "DEVICE_SECRET_MAIN_001"},
+              {"key": "Content-Type", "value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"rfidUid\": \"50D24545A\",\n    \"timestamp\": \"2026-06-15T07:55:00Z\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:3001/api/v1/attendance",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "v1", "attendance"]
+            }
+          }
+        },
+        {
+          "name": "Duplicate Scan (Ignored)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "X-API-KEY", "value": "DEVICE_SECRET_MAIN_001"},
+              {"key": "Content-Type", "value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"rfidUid\": \"50D24545A\",\n    \"timestamp\": \"2026-06-15T07:55:10Z\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:3001/api/v1/attendance",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "v1", "attendance"]
+            }
+          }
+        },
+        {
+          "name": "Second Scan - Check Out",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "X-API-KEY", "value": "DEVICE_SECRET_MAIN_001"},
+              {"key": "Content-Type", "value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"rfidUid\": \"50D24545A\",\n    \"timestamp\": \"2026-06-15T16:00:00Z\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:3001/api/v1/attendance",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "v1", "attendance"]
+            }
+          }
+        },
+        {
+          "name": "Late Arrival Scan (LATE)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "X-API-KEY", "value": "DEVICE_SECRET_MAIN_001"},
+              {"key": "Content-Type", "value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"rfidUid\": \"50D24545A\",\n    \"timestamp\": \"2026-06-16T08:20:00Z\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:3001/api/v1/attendance",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "v1", "attendance"]
+            }
+          }
+        },
+        {
+          "name": "Unknown RFID (REJECTED_UNKNOWN)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "X-API-KEY", "value": "DEVICE_SECRET_MAIN_001"},
+              {"key": "Content-Type", "value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"rfidUid\": \"UNKNOWN_999\",\n    \"timestamp\": \"2026-06-15T08:16:22Z\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:3001/api/v1/attendance",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "v1", "attendance"]
+            }
+          }
+        },
+        {
+          "name": "Disabled Employee (REJECTED_DISABLED)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "X-API-KEY", "value": "DEVICE_SECRET_MAIN_001"},
+              {"key": "Content-Type", "value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"rfidUid\": \"E5F6G7H8\",\n    \"timestamp\": \"2026-06-15T08:17:22Z\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:3001/api/v1/attendance",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "v1", "attendance"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Audit",
+      "item": [
+        {
+          "name": "Get Rejected Scans (All)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/audit/rejected-scans",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "v1", "audit", "rejected-scans"]
+            }
+          }
+        },
+        {
+          "name": "Get Rejected Scans (By Reason)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/audit/rejected-scans?reason=UNKNOWN_RFID",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "v1", "audit", "rejected-scans"],
+              "query": [
+                {
+                  "key": "reason",
+                  "value": "UNKNOWN_RFID"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Rejected Scans (By RFID)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/audit/rejected-scans?rfidUid=UNKNOWN_999",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "v1", "audit", "rejected-scans"],
+              "query": [
+                {
+                  "key": "rfidUid",
+                  "value": "UNKNOWN_999"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Attendance Records",
+      "item": [
+        {
+          "name": "Get All Records",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/attendance-records",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "v1", "attendance-records"]
+            }
+          }
+        },
+        {
+          "name": "Get Today's Summary",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/attendance-records/today",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "v1", "attendance-records", "today"]
+            }
+          }
+        },
+        {
+          "name": "Get History for Employee",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/attendance-records/REPLACE_WITH_UUID",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "v1", "attendance-records", "REPLACE_WITH_UUID"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Device Health",
+      "item": [
+        {
+          "name": "Send Heartbeat (Online)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "X-API-KEY", "value": "DEVICE_SECRET_MAIN_001"},
+              {"key": "Content-Type", "value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firmwareVersion\": \"1.0.0\",\n  \"freeHeap\": 180000,\n  \"queueSize\": 12,\n  \"uptime\": 123456\n}"
+            },
+            "url": {
+              "raw": "http://localhost:3001/api/v1/devices/heartbeat",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "v1", "devices", "heartbeat"]
+            }
+          }
+        },
+        {
+          "name": "Send Heartbeat (High Queue)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "X-API-KEY", "value": "DEVICE_SECRET_MAIN_001"},
+              {"key": "Content-Type", "value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firmwareVersion\": \"1.0.0\",\n  \"freeHeap\": 180000,\n  \"queueSize\": 150,\n  \"uptime\": 123456\n}"
+            },
+            "url": {
+              "raw": "http://localhost:3001/api/v1/devices/heartbeat",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "v1", "devices", "heartbeat"]
+            }
+          }
+        },
+        {
+          "name": "List All Devices",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/devices",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "v1", "devices"]
+            }
+          }
+        },
+        {
+          "name": "Get Devices Summary",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/devices/summary",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "v1", "devices", "summary"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
