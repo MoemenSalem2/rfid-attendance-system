@@ -97,6 +97,7 @@ code {
   padding: 0.08rem 0.35rem;
   font-size: 0.85em;
   color: var(--text-body);
+  overflow-wrap: anywhere;
 }
 
 .skip-link {
@@ -374,6 +375,7 @@ code {
 }
 
 .service-card {
+  min-width: 0;
   background: var(--surface-gradient);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
@@ -461,6 +463,10 @@ code {
 .tab-panel,
 .code-card {
   display: block;
+}
+
+.tab-panel[hidden] {
+  display: none;
 }
 
 .filter-list {
@@ -685,6 +691,7 @@ th {
 }
 
 .cyber-card {
+  min-width: 0;
   background: rgba(40, 40, 45, 0.45);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
