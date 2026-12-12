@@ -1,3 +1,7 @@
+/**
+ * Client-side interaction controller for the RFID Attendance System walkthrough:
+ * scenario simulation, accessible module tabs, nav highlight, and ambient canvas.
+ */
 (function () {
   'use strict';
 
@@ -11,9 +15,7 @@
   let activeScenario = 'checkin';
   const events = [];
 
-  const root = document.documentElement;
-  const themeBtn = document.getElementById('theme-toggle');
-  const scenarioButtons = document.querySelectorAll('.btn-chip[data-scenario]');
+  const scenarioButtons = document.querySelectorAll('.filter-btn[data-scenario]');
   const simForm = document.getElementById('sim-form');
   const simDevice = document.getElementById('sim-device');
   const simRfid = document.getElementById('sim-rfid');
@@ -25,20 +27,9 @@
   const simLogBody = document.getElementById('sim-log-body');
   const logCount = document.getElementById('log-count');
   const stagePills = document.querySelectorAll('.stage-pill[data-stage]');
-  const tabButtons = document.querySelectorAll('.tab-btn[role="tab"]');
+  const tabButtons = document.querySelectorAll('.filter-btn[role="tab"]');
   const tabPanels = document.querySelectorAll('.tab-panel[role="tabpanel"]');
-
-  function applyTheme(nextTheme) {
-    root.setAttribute('data-theme', nextTheme);
-    const isLight = nextTheme === 'light';
-    themeBtn.textContent = isLight ? 'Dark theme' : 'Light theme';
-    themeBtn.setAttribute('aria-pressed', String(isLight));
-  }
-
-  themeBtn.addEventListener('click', function () {
-    const current = root.getAttribute('data-theme') || 'dark';
-    applyTheme(current === 'dark' ? 'light' : 'dark');
-  });
+  const navLinks = document.querySelectorAll('.navbar-link');
 
   function setStages(doneCount, failStage) {
     stagePills.forEach(function (pill) {
@@ -52,6 +43,122 @@
     });
   }
 
+  function renderLogTable() {
+    logCount.textContent = events.length + (events.length === 1 ? ' event' : ' events');
+    simLogBody.innerHTML = '';
+
+    if (events.length === 0) {
+      const row = document.createElement('tr');
+      row.id = 'sim-empty-row';
+      const cell = document.createElement('td');
+      cell.colSpan = 5;
+      cell.className = 'empty-cell';
+      cell.textContent = 'No simulated events yet. Trigger a request above to inspect live dashboard rows.';
+      row.appendChild(cell);
+      simLogBody.appendChild(row);
+      return;
+    }
+
+    events.slice(0, 8).forEach(function (entry) {
+      const tr = document.createElement('tr');
+      [entry.time, entry.device, entry.endpoint, entry.subject, entry.outcome].forEach(function (val) {
+        const td = document.createElement('td');
+        td.textContent = val;
+        tr.appendChild(td);
+      });
+      simLogBody.appendChild(tr);
+    });
+  }
+
+  function buildOutcome(deviceName, rawUid) {
+    const uid = (rawUid || '').trim() || 'USOS_RFID_101';
+    const employee = DIRECTORY[uid];
+
+    if (activeScenario === 'heartbeat') {
+      return {
+        done: 3,
+        fail: null,
+        badgeClass: 'status-ok',
+        badgeText: 'HTTP 200 OK',
+        summary: 'ESP32 telemetry persisted in Device table; connectionStatus remains ONLINE.',
+        endpoint: '/devices/heartbeat',
+        reqBody: {
+          firmwareVersion: '1.0.0-ESP32',
+          freeHeap: 214800,
+          queueSize: 0,
+          uptime: 1845,
+          networkStatus: '-58 dBm (Wi-Fi)',
+          cpuLoad: 12,
+          temperature: 41,
+        },
+        resBody: { success: true, connectionStatus: 'ONLINE', alerts: [] },
+        subject: 'Heap 214.8 KB | -58 dBm',
+        outcome: '200 ONLINE',
+      };
+    }
+
+    if (activeScenario === 'unknown' || !employee) {
+      return {
+        done: 2,
+        fail: 3,
+        badgeClass: 'status-err',
+        badgeText: 'HTTP 404 REJECTED',
+        summary: 'ApiKeyGuard succeeded, Prisma found no matching employee, and AttendanceEvent logged UNKNOWN_RFID.',
+        endpoint: '/attendance',
+        reqBody: { rfidUid: uid },
+        resBody: {
+          statusCode: 404,
+          status: 'REJECTED',
+          reason: 'UNKNOWN_RFID',
+          message: 'RFID UID is not assigned to an active employee.',
+        },
+        subject: uid,
+        outcome: '404 UNKNOWN_RFID',
+      };
+    }
+
+    if (activeScenario === 'duplicate') {
+      return {
+        done: 2,
+        fail: 3,
+        badgeClass: 'status-warn',
+        badgeText: 'HTTP 409 CONFLICT',
+        summary: 'Duplicate scan protection blocked rapid re-tap inside cooldown while logging AttendanceEvent.',
+        endpoint: '/attendance',
+        reqBody: { rfidUid: uid },
+        resBody: {
+          statusCode: 409,
+          status: 'REJECTED',
+          reason: 'DUPLICATE_SCAN',
+          employeeNumber: employee.number,
+          message: 'Duplicate tap rejected within cooldown window.',
+        },
+        subject: employee.name + ' (' + employee.number + ')',
+        outcome: '409 DUPLICATE_SCAN',
+      };
+    }
+
+    return {
+      done: 4,
+      fail: null,
+      badgeClass: 'status-ok',
+      badgeText: 'HTTP 201 ACCEPTED',
+      summary: 'Record persisted in PostgreSQL and AttendanceGateway emitted attendance_scan to Next.js/Electron clients.',
+      endpoint: '/attendance',
+      reqBody: { rfidUid: uid },
+      resBody: {
+        status: 'ACCEPTED',
+        scanType: 'CHECK_IN',
+        attendanceStatus: 'ON_TIME',
+        employee: employee.name + ' (' + employee.number + ')',
+        shift: employee.shift,
+        wsEvent: 'attendance_scan',
+      },
+      subject: employee.name + ' (' + employee.number + ')',
+      outcome: '201 CHECK_IN (ON_TIME)',
+    };
+  }
+
   scenarioButtons.forEach(function (btn) {
     btn.addEventListener('click', function () {
       activeScenario = btn.getAttribute('data-scenario') || 'checkin';
@@ -62,148 +169,34 @@
         simRfid.value = 'UNKNOWN_TAG_999';
       } else if (activeScenario === 'heartbeat') {
         simRfid.value = 'TELEMETRY_ONLY';
-      } else if (!simRfid.value || simRfid.value === 'UNKNOWN_TAG_999' || simRfid.value === 'TELEMETRY_ONLY') {
+      } else if (simRfid.value === 'UNKNOWN_TAG_999' || simRfid.value === 'TELEMETRY_ONLY' || !simRfid.value) {
         simRfid.value = 'USOS_RFID_101';
       }
       simRfid.disabled = activeScenario === 'heartbeat';
     });
   });
 
-  function renderLogTable() {
-    logCount.textContent = events.length + (events.length === 1 ? ' event' : ' events');
-    simLogBody.innerHTML = '';
-
-    if (events.length === 0) {
-      const emptyRow = document.createElement('tr');
-      emptyRow.id = 'sim-empty-row';
-      const td = document.createElement('td');
-      td.colSpan = 5;
-      td.className = 'empty-cell';
-      td.textContent = 'No simulated events yet. Trigger a request above to inspect live dashboard rows.';
-      emptyRow.appendChild(td);
-      simLogBody.appendChild(emptyRow);
-      return;
-    }
-
-    events.slice(0, 8).forEach(function (ev) {
-      const tr = document.createElement('tr');
-      [ev.time, ev.device, ev.endpoint, ev.subject, ev.outcome].forEach(function (cellText) {
-        const td = document.createElement('td');
-        td.textContent = cellText;
-        tr.appendChild(td);
-      });
-      simLogBody.appendChild(tr);
-    });
-  }
-
-  function simulateRequest(deviceName, rawUid) {
-    const uid = (rawUid || '').trim() || 'USOS_RFID_101';
-    const timestamp = new Date().toISOString().slice(11, 19);
-    const employee = DIRECTORY[uid];
-
-    if (activeScenario === 'heartbeat') {
-      const reqPayload = {
-        firmwareVersion: '1.0.0-ESP32',
-        freeHeap: 214800,
-        queueSize: 0,
-        uptime: 1845,
-        networkStatus: '-58 dBm (Wi-Fi)',
-        cpuLoad: 12,
-        temperature: 41,
-      };
-      const resPayload = { success: true, connectionStatus: 'ONLINE', alerts: [] };
-      setStages(3, null);
-      simStatusBadge.className = 'status-badge status-ok';
-      simStatusBadge.textContent = 'HTTP 200 OK';
-      simSummary.textContent = 'ESP32 telemetry persisted in Device table; connectionStatus remains ONLINE.';
-      simReq.textContent = 'POST /api/v1/devices/heartbeat\nX-API-KEY: dev_***\n' + JSON.stringify(reqPayload, null, 2);
-      simRes.textContent = JSON.stringify(resPayload, null, 2);
-      events.unshift({
-        time: timestamp,
-        device: deviceName,
-        endpoint: '/devices/heartbeat',
-        subject: 'Heap 214.8 KB | -58 dBm',
-        outcome: '200 ONLINE',
-      });
-      renderLogTable();
-      return;
-    }
-
-    simReq.textContent = 'POST /api/v1/attendance\nX-API-KEY: dev_***\n' + JSON.stringify({ rfidUid: uid }, null, 2);
-
-    if (activeScenario === 'unknown' || !employee) {
-      const errRes = {
-        statusCode: 404,
-        status: 'REJECTED',
-        reason: 'UNKNOWN_RFID',
-        message: 'RFID UID is not assigned to an active employee.',
-      };
-      setStages(2, 3);
-      simStatusBadge.className = 'status-badge status-err';
-      simStatusBadge.textContent = 'HTTP 404 REJECTED';
-      simSummary.textContent = 'ApiKeyGuard succeeded, Prisma lookup found no employee match, and AttendanceEvent recorded UNKNOWN_RFID.';
-      simRes.textContent = JSON.stringify(errRes, null, 2);
-      events.unshift({
-        time: timestamp,
-        device: deviceName,
-        endpoint: '/attendance',
-        subject: uid,
-        outcome: '404 UNKNOWN_RFID',
-      });
-      renderLogTable();
-      return;
-    }
-
-    if (activeScenario === 'duplicate') {
-      const dupRes = {
-        statusCode: 409,
-        status: 'REJECTED',
-        reason: 'DUPLICATE_SCAN',
-        employeeNumber: employee.number,
-        message: 'Duplicate tap rejected within cooldown window.',
-      };
-      setStages(2, 3);
-      simStatusBadge.className = 'status-badge status-warn';
-      simStatusBadge.textContent = 'HTTP 409 CONFLICT';
-      simSummary.textContent = 'Duplicate scan protection blocked rapid double check-in while logging the rejected AttendanceEvent.';
-      simRes.textContent = JSON.stringify(dupRes, null, 2);
-      events.unshift({
-        time: timestamp,
-        device: deviceName,
-        endpoint: '/attendance',
-        subject: employee.name + ' (' + employee.number + ')',
-        outcome: '409 DUPLICATE_SCAN',
-      });
-      renderLogTable();
-      return;
-    }
-
-    const okRes = {
-      status: 'ACCEPTED',
-      scanType: 'CHECK_IN',
-      attendanceStatus: 'ON_TIME',
-      employee: employee.name + ' (' + employee.number + ')',
-      shift: employee.shift,
-      wsEvent: 'attendance_scan',
-    };
-    setStages(4, null);
-    simStatusBadge.className = 'status-badge status-ok';
-    simStatusBadge.textContent = 'HTTP 201 ACCEPTED';
-    simSummary.textContent = 'Record persisted in PostgreSQL and AttendanceGateway emitted attendance_scan to connected Next.js/Electron clients.';
-    simRes.textContent = JSON.stringify(okRes, null, 2);
-    events.unshift({
-      time: timestamp,
-      device: deviceName,
-      endpoint: '/attendance',
-      subject: employee.name + ' (' + employee.number + ')',
-      outcome: '201 CHECK_IN (ON_TIME)',
-    });
-    renderLogTable();
-  }
-
   simForm.addEventListener('submit', function (event) {
     event.preventDefault();
-    simulateRequest(simDevice.value, simRfid.value);
+    const deviceName = simDevice.value;
+    const result = buildOutcome(deviceName, simRfid.value);
+
+    setStages(result.done, result.fail);
+    simStatusBadge.className = 'status-badge ' + result.badgeClass;
+    simStatusBadge.textContent = result.badgeText;
+    simSummary.textContent = result.summary;
+    // Mask device credential in trace preview to mirror read-endpoint key hygiene.
+    simReq.textContent = 'POST /api/v1' + result.endpoint + '\nX-API-KEY: dev_***\n' + JSON.stringify(result.reqBody, null, 2);
+    simRes.textContent = JSON.stringify(result.resBody, null, 2);
+
+    events.unshift({
+      time: new Date().toISOString().slice(11, 19),
+      device: deviceName,
+      endpoint: result.endpoint,
+      subject: result.subject,
+      outcome: result.outcome,
+    });
+    renderLogTable();
   });
 
   simClear.addEventListener('click', function () {
@@ -211,7 +204,7 @@
     setStages(0, null);
     simStatusBadge.className = 'status-badge status-idle';
     simStatusBadge.textContent = 'Ready';
-    simSummary.textContent = 'Event log cleared. Select a scenario and run another request.';
+    simSummary.textContent = 'Event log cleared. Select a preset and simulate another request.';
     simRes.textContent = 'Waiting for simulated event...';
     renderLogTable();
   });
@@ -245,5 +238,75 @@
     });
   });
 
+  navLinks.forEach(function (link) {
+    link.addEventListener('click', function () {
+      navLinks.forEach(function (item) {
+        item.classList.toggle('is-active', item === link);
+      });
+    });
+  });
+
+  function initConstellation() {
+    const canvas = document.getElementById('constellation-bg');
+    if (!canvas || !canvas.getContext) return;
+    const ctx = canvas.getContext('2d');
+    const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    let width = 0;
+    let height = 0;
+    const nodes = [];
+
+    function resize() {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    }
+
+    resize();
+    window.addEventListener('resize', resize);
+
+    for (let i = 0; i < 36; i++) {
+      nodes.push({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        vx: (Math.random() - 0.5) * 0.45,
+        vy: (Math.random() - 0.5) * 0.45,
+      });
+    }
+
+    function drawFrame() {
+      ctx.clearRect(0, 0, width, height);
+      for (let i = 0; i < nodes.length; i++) {
+        const a = nodes[i];
+        if (!reducedMotion) {
+          a.x = (a.x + a.vx + width) % width;
+          a.y = (a.y + a.vy + height) % height;
+        }
+        ctx.fillStyle = 'rgba(255, 193, 7, 0.25)';
+        ctx.beginPath();
+        ctx.arc(a.x, a.y, 2.1, 0, Math.PI * 2);
+        ctx.fill();
+
+        for (let j = i + 1; j < nodes.length; j++) {
+          const b = nodes[j];
+          const dist = Math.hypot(a.x - b.x, a.y - b.y);
+          if (dist < 140) {
+            ctx.strokeStyle = 'rgba(255, 193, 7, ' + (0.14 * (1 - dist / 140)).toFixed(3) + ')';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(b.x, b.y);
+            ctx.stroke();
+          }
+        }
+      }
+      if (!reducedMotion) {
+        window.requestAnimationFrame(drawFrame);
+      }
+    }
+
+    drawFrame();
+  }
+
   renderLogTable();
+  initConstellation();
 })();

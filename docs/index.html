@@ -1,376 +1,439 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>RFID Attendance System | Architecture &amp; Interactive Pipeline</title>
-  <meta name="description" content="Static technical walkthrough and interactive scan pipeline simulator for the ESP32, NestJS, Prisma, PostgreSQL, and Next.js/Electron RFID Attendance System.">
+  <meta name="theme-color" content="#1e1e1f">
+  <title>RFID Attendance System | Moemen Salem</title>
+  <meta name="description" content="End-to-end RFID attendance platform uniting an ESP32 terminal, parametric OpenSCAD 3D enclosure, NestJS + Prisma + PostgreSQL API, and Next.js / Electron dashboard.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
+  <canvas id="constellation-bg" aria-hidden="true"></canvas>
 
-  <header class="site-header">
-    <div class="container header-inner">
-      <div class="brand">
-        <span class="brand-mark" aria-hidden="true">RF</span>
-        <div>
-          <p class="brand-title">RFID Attendance System</p>
-          <p class="brand-sub">ESP32 Edge Terminal &middot; NestJS API &middot; Next.js / Electron Dashboard</p>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Project specifications">
+      <div class="sidebar-top">
+        <div class="avatar-box" aria-hidden="true">
+          <span class="avatar-code">RF</span>
+        </div>
+        <div class="sidebar-identity">
+          <h1 class="project-name">RFID Attendance</h1>
+          <p class="role-badge">ESP32 &middot; NestJS &middot; Next.js</p>
+          <p class="status-pill">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span>CI Passing &middot; 116 Tests</span>
+          </p>
         </div>
       </div>
-      <nav class="header-nav" aria-label="Primary navigation">
-        <a href="#pipeline">Pipeline</a>
-        <a href="#simulator">Simulator</a>
-        <a href="#architecture">Components</a>
-        <a href="#quickstart">Deploy</a>
-        <a class="nav-repo" href="https://github.com/MoemenSalem2/rfid-attendance-system">GitHub Repo</a>
-        <button id="theme-toggle" class="btn-secondary" type="button" aria-pressed="false">Light theme</button>
+
+      <a class="form-btn sidebar-cta" href="#simulator">Launch Pipeline Simulator</a>
+
+      <div class="separator" aria-hidden="true"></div>
+
+      <ul class="spec-list">
+        <li class="spec-item">
+          <div class="icon-box" aria-hidden="true">API</div>
+          <div>
+            <p class="spec-label">Backend Gateway</p>
+            <p class="spec-value"><code>NestJS 10</code> &middot; <code>:3001/api/v1</code></p>
+          </div>
+        </li>
+        <li class="spec-item">
+          <div class="icon-box" aria-hidden="true">SQL</div>
+          <div>
+            <p class="spec-label">Database &amp; ORM</p>
+            <p class="spec-value"><code>PostgreSQL 15</code> &middot; <code>Prisma 5</code></p>
+          </div>
+        </li>
+        <li class="spec-item">
+          <div class="icon-box" aria-hidden="true">WS</div>
+          <div>
+            <p class="spec-label">Live Stream &amp; UI</p>
+            <p class="spec-value"><code>Socket.IO</code> &middot; <code>Next.js 16</code></p>
+          </div>
+        </li>
+        <li class="spec-item">
+          <div class="icon-box" aria-hidden="true">CAD</div>
+          <div>
+            <p class="spec-label">Edge &amp; Enclosure</p>
+            <p class="spec-value"><code>ESP32 RC522</code> &middot; <code>OpenSCAD</code></p>
+          </div>
+        </li>
+      </ul>
+
+      <div class="separator" aria-hidden="true"></div>
+
+      <ul class="social-links" aria-label="External project links">
+        <li><a href="https://github.com/MoemenSalem2/rfid-attendance-system">GitHub</a></li>
+        <li><a href="https://github.com/MoemenSalem2/rfid-attendance-system/actions">Actions CI</a></li>
+        <li><a href="https://moemen.rf.gd/">moemen.rf.gd</a></li>
+      </ul>
+    </aside>
+
+    <div class="main-column">
+      <nav class="navbar" aria-label="Primary navigation">
+        <ul class="navbar-list">
+          <li><a class="navbar-link is-active" href="#overview">Overview</a></li>
+          <li><a class="navbar-link" href="#pipeline">Pipeline</a></li>
+          <li><a class="navbar-link" href="#simulator">Simulator</a></li>
+          <li><a class="navbar-link" href="#modules">Modules</a></li>
+          <li><a class="navbar-link" href="#deploy">Deploy</a></li>
+        </ul>
       </nav>
-    </div>
-  </header>
 
-  <main id="main-content" class="container">
-    <section class="hero" aria-labelledby="hero-title">
-      <div class="hero-copy">
-        <p class="eyebrow">Full-Stack Hardware-to-Cloud Platform</p>
-        <h1 id="hero-title">From an RC522 card tap to live PostgreSQL attendance telemetry.</h1>
-        <p class="lead">
-          An end-to-end attendance platform uniting an ESP32 terminal inside a parametric 3D-printed enclosure,
-          a NestJS 10 + Prisma + PostgreSQL API with Socket.IO broadcasts, and a Next.js 16 / Electron operations console.
-        </p>
-        <div class="hero-actions">
-          <a class="btn-primary" href="#simulator">Try Interactive Simulator</a>
-          <a class="btn-secondary" href="https://github.com/MoemenSalem2/rfid-attendance-system/actions">View CI (116 Tests)</a>
-        </div>
-      </div>
-
-      <aside class="spec-card" aria-label="Verified system specifications">
-        <h2 class="spec-heading">System Snapshot</h2>
-        <dl class="spec-grid">
-          <div>
-            <dt>Backend API</dt>
-            <dd><code>NestJS 10</code> &middot; Port <code>3001</code> (<code>/api/v1</code>)</dd>
-          </div>
-          <div>
-            <dt>Database &amp; ORM</dt>
-            <dd><code>PostgreSQL 15</code> &middot; <code>Prisma 5</code></dd>
-          </div>
-          <div>
-            <dt>Real-Time Transport</dt>
-            <dd><code>Socket.IO</code> (<code>attendance_scan</code>)</dd>
-          </div>
-          <div>
-            <dt>Dashboard &amp; Desktop</dt>
-            <dd><code>Next.js 16</code> &middot; <code>React 19</code> &middot; <code>Electron 31</code></dd>
-          </div>
-          <div>
-            <dt>Edge &amp; Enclosure</dt>
-            <dd><code>ESP32 DevKit V1</code> + <code>RC522</code> &middot; <code>OpenSCAD</code></dd>
-          </div>
-          <div>
-            <dt>Verified Checks</dt>
-            <dd><code>116</code> Jest tests &middot; Docker &amp; Next build green</dd>
-          </div>
-        </dl>
-      </aside>
-    </section>
-
-    <section id="pipeline" class="section" aria-labelledby="pipeline-title">
-      <div class="section-head">
-        <h2 id="pipeline-title">How It Works (4-Stage Flow)</h2>
-        <p>Every scan moves deterministically from physical hardware through key-authenticated ingestion to real-time client updates.</p>
-      </div>
-
-      <ol class="flow-grid">
-        <li class="flow-card">
-          <span class="step-num">01</span>
-          <h3>ESP32 Edge Scan &amp; Heartbeat</h3>
-          <p>
-            The ESP32 terminal reads an RFID UID via RC522, attaches its provisioned <code>X-API-KEY</code> header,
-            and sends <code>POST /api/v1/attendance</code> while reporting heap, RSSI, and uptime every 15s to <code>/devices/heartbeat</code>.
+      <main id="main-content" class="main-article">
+        <section id="overview" class="article-section" aria-labelledby="overview-title">
+          <header class="section-header">
+            <h2 id="overview-title" class="article-title">System Overview</h2>
+          </header>
+          <p class="about-text">
+            An end-to-end attendance platform uniting a bare ESP32 + RC522 terminal inside a parametric
+            3D-printed enclosure, a NestJS 10 + Prisma + PostgreSQL REST/WebSocket API, and a Next.js 16 +
+            Electron desktop operations console.
           </p>
-        </li>
-        <li class="flow-card">
-          <span class="step-num">02</span>
-          <h3>Guard, Rate Limit &amp; Dedupe</h3>
-          <p>
-            <code>ApiKeyGuard</code> authenticates the terminal, <code>ThrottlerGuard</code> enforces IP rate limits,
-            and duplicate taps inside the cooldown window return <code>HTTP 409</code> (<code>DUPLICATE_SCAN</code>) without double-logging.
-          </p>
-        </li>
-        <li class="flow-card">
-          <span class="step-num">03</span>
-          <h3>Shift Evaluation &amp; PostgreSQL</h3>
-          <p>
-            <code>AttendanceService</code> resolves employee shift rules (<code>FIXED</code>, <code>FLEXIBLE</code>, <code>SPLIT</code>, <code>ROTATING</code>)
-            with grace windows and writes immutable event logs via Prisma.
-          </p>
-        </li>
-        <li class="flow-card">
-          <span class="step-num">04</span>
-          <h3>Socket.IO &amp; Admin Console</h3>
-          <p>
-            <code>AttendanceGateway</code> emits <code>attendance_scan</code> to connected Next.js / Electron clients,
-            updating live tables, heatmaps, device alerts, and Excel/PDF export views immediately.
-          </p>
-        </li>
-      </ol>
-    </section>
 
-    <section id="simulator" class="section" aria-labelledby="simulator-title">
-      <div class="section-head">
-        <h2 id="simulator-title">Interactive Pipeline Simulator</h2>
-        <p>
-          Runs offline in your browser using the exact API routes, status codes, and Prisma enums from the backend codebase.
-        </p>
-      </div>
-
-      <div class="sim-layout">
-        <div class="panel">
-          <h3>1. Trigger Terminal Request</h3>
-          <div class="scenario-group" role="group" aria-label="Simulation presets">
-            <button type="button" class="btn-chip is-active" data-scenario="checkin">Valid Tap (Check-In)</button>
-            <button type="button" class="btn-chip" data-scenario="duplicate">Rapid Re-Tap (409)</button>
-            <button type="button" class="btn-chip" data-scenario="unknown">Unknown RFID UID</button>
-            <button type="button" class="btn-chip" data-scenario="heartbeat">ESP32 Heartbeat</button>
-          </div>
-
-          <form id="sim-form" class="sim-form">
-            <div class="field-row">
-              <label for="sim-device">Terminal Device</label>
-              <select id="sim-device" name="device">
-                <option value="MAIN_GATE">MAIN_GATE (University Main Entrance)</option>
-                <option value="ADMIN_BUILDING">ADMIN_BUILDING (Administration Wing)</option>
-                <option value="FACULTY_BLOCK_A">FACULTY_BLOCK_A (Lab Entrance)</option>
-              </select>
+          <div class="highlights-grid">
+            <div class="service-card">
+              <div class="icon-box" aria-hidden="true">KEY</div>
+              <div>
+                <h3>One-Time Device Key Hygiene</h3>
+                <p>
+                  <code>POST /api/v1/devices</code> returns a provisioned <code>dev_...</code> API key once;
+                  subsequent <code>GET /devices</code> queries strip raw secrets automatically.
+                </p>
+              </div>
             </div>
-            <div class="field-row">
-              <label for="sim-rfid">RFID UID Payload</label>
-              <input id="sim-rfid" name="rfid" type="text" value="USOS_RFID_101" maxlength="32" autocomplete="off">
+            <div class="service-card">
+              <div class="icon-box" aria-hidden="true">409</div>
+              <div>
+                <h3>Dedupe &amp; Offline Telemetry</h3>
+                <p>
+                  Enforces IP throttling via <code>ThrottlerGuard</code>, rejects rapid double-taps with
+                  <code>HTTP 409</code>, and flags <code>HIGH_QUEUE</code> / <code>LOW_MEMORY</code> alerts.
+                </p>
+              </div>
             </div>
-            <div class="form-actions">
-              <button id="sim-run" type="submit" class="btn-primary">Simulate Request</button>
-              <button id="sim-clear" type="button" class="btn-secondary">Clear Event Log</button>
+            <div class="service-card">
+              <div class="icon-box" aria-hidden="true">SHF</div>
+              <div>
+                <h3>Multi-Mode Shift Rules</h3>
+                <p>
+                  Resolves <code>FIXED</code>, <code>FLEXIBLE</code>, <code>SPLIT</code>, and
+                  <code>ROTATING</code> shifts with configurable late grace windows and auto-checkout.
+                </p>
+              </div>
             </div>
-          </form>
-
-          <div class="stage-strip" aria-label="Pipeline stage progress" aria-live="polite">
-            <div class="stage-pill" data-stage="1">1. ESP32 POST</div>
-            <div class="stage-pill" data-stage="2">2. ApiKeyGuard</div>
-            <div class="stage-pill" data-stage="3">3. Prisma DB</div>
-            <div class="stage-pill" data-stage="4">4. Socket.IO</div>
+            <div class="service-card">
+              <div class="icon-box" aria-hidden="true">STL</div>
+              <div>
+                <h3>Parametric 3D Enclosure</h3>
+                <p>
+                  <code>enclosure.scad</code> exports printable base and lid STLs sized for ESP32 DevKit V1,
+                  RC522, status LEDs, buzzer, LiPo bay, and TP4056 USB-C charger.
+                </p>
+              </div>
+            </div>
           </div>
-        </div>
+        </section>
 
-        <div class="panel">
-          <div class="panel-head-row">
-            <h3>2. HTTP &amp; Socket.IO Trace</h3>
-            <span id="sim-status-badge" class="status-badge status-idle">Ready</span>
-          </div>
-          <p id="sim-summary" class="sim-summary">Choose a scenario or enter an RFID UID, then run the simulation to inspect request/response payloads.</p>
+        <section id="pipeline" class="article-section" aria-labelledby="pipeline-title">
+          <header class="section-header">
+            <h2 id="pipeline-title" class="article-title">How It Works</h2>
+          </header>
 
-          <div class="code-split">
-            <div>
+          <ol class="timeline-list">
+            <li class="timeline-item">
+              <span class="timeline-step">STAGE 01 &middot; ESP32 EDGE TERMINAL</span>
+              <h3>RFID Tap &amp; 15s Telemetry Heartbeat</h3>
+              <p>
+                Reads an RFID UID over SPI (RC522) and sends <code>POST /api/v1/attendance</code> with
+                <code>X-API-KEY</code>, while reporting free heap, Wi-Fi RSSI, and uptime to
+                <code>POST /api/v1/devices/heartbeat</code>.
+              </p>
+            </li>
+            <li class="timeline-item">
+              <span class="timeline-step">STAGE 02 &middot; GUARD &amp; DEDUPLICATION</span>
+              <h3>ApiKeyGuard, Throttling &amp; Cooldown Check</h3>
+              <p>
+                <code>ApiKeyGuard</code> verifies the terminal key against PostgreSQL, rejects unlinked cards
+                (<code>UNKNOWN_RFID</code>), and blocks accidental double-taps inside the cooldown window with
+                <code>HTTP 409</code> (<code>DUPLICATE_SCAN</code>).
+              </p>
+            </li>
+            <li class="timeline-item">
+              <span class="timeline-step">STAGE 03 &middot; PRISMA &amp; SHIFT EVALUATION</span>
+              <h3>Immutable Event Log &amp; Status Calculation</h3>
+              <p>
+                <code>AttendanceService</code> matches the employee shift, evaluates grace periods
+                (<code>ON_TIME</code>, <code>LATE</code>, <code>ABSENT</code>), and writes both
+                <code>AttendanceEvent</code> and attendance records inside PostgreSQL 15.
+              </p>
+            </li>
+            <li class="timeline-item">
+              <span class="timeline-step">STAGE 04 &middot; SOCKET.IO &amp; OPERATIONS UI</span>
+              <h3>Live Dashboard Broadcast &amp; Exports</h3>
+              <p>
+                <code>AttendanceGateway</code> emits <code>attendance_scan</code> over Socket.IO to all
+                connected Next.js 16 / Electron 31 windows for real-time feeds, heatmaps, and Excel/PDF reports.
+              </p>
+            </li>
+          </ol>
+        </section>
+
+        <section id="simulator" class="article-section" aria-labelledby="simulator-title">
+          <header class="section-header">
+            <h2 id="simulator-title" class="article-title">Interactive Simulator</h2>
+          </header>
+          <p class="section-intro">
+            Test how the NestJS API and Socket.IO gateway handle valid scans, rapid double-taps, unknown UIDs, and
+            ESP32 telemetry offline in your browser.
+          </p>
+
+          <div class="sim-grid">
+            <div class="service-card sim-panel">
+              <h3>1. Terminal Request</h3>
+              <div class="filter-list" role="group" aria-label="Simulation presets">
+                <button type="button" class="filter-btn is-active" data-scenario="checkin">Valid Tap (Check-In)</button>
+                <button type="button" class="filter-btn" data-scenario="duplicate">Rapid Re-Tap (409)</button>
+                <button type="button" class="filter-btn" data-scenario="unknown">Unknown RFID UID</button>
+                <button type="button" class="filter-btn" data-scenario="heartbeat">ESP32 Heartbeat</button>
+              </div>
+
+              <form id="sim-form" class="sim-form">
+                <div class="field-group">
+                  <label for="sim-device">Terminal Device</label>
+                  <select id="sim-device" class="form-input" name="device">
+                    <option value="MAIN_GATE">MAIN_GATE (University Main Entrance)</option>
+                    <option value="ADMIN_BUILDING">ADMIN_BUILDING (Administration Wing)</option>
+                    <option value="FACULTY_BLOCK_A">FACULTY_BLOCK_A (Lab Entrance)</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label for="sim-rfid">RFID UID Payload</label>
+                  <input id="sim-rfid" class="form-input" name="rfid" type="text" value="USOS_RFID_101" maxlength="32" autocomplete="off">
+                </div>
+                <div class="sim-actions">
+                  <button id="sim-run" type="submit" class="form-btn">Simulate Request</button>
+                  <button id="sim-clear" type="button" class="btn-ghost">Clear Log</button>
+                </div>
+              </form>
+
+              <div class="stage-strip" aria-label="Pipeline stage status" aria-live="polite">
+                <div class="stage-pill" data-stage="1">1. ESP32</div>
+                <div class="stage-pill" data-stage="2">2. Guard</div>
+                <div class="stage-pill" data-stage="3">3. Prisma</div>
+                <div class="stage-pill" data-stage="4">4. Socket</div>
+              </div>
+            </div>
+
+            <div class="service-card sim-panel">
+              <div class="panel-header-row">
+                <h3>2. HTTP &amp; Gateway Trace</h3>
+                <span id="sim-status-badge" class="status-badge status-idle">Ready</span>
+              </div>
+              <p id="sim-summary" class="sim-summary">
+                Select a preset or enter an RFID UID, then trigger a request to inspect payloads.
+              </p>
+
               <p class="code-label">HTTP Request</p>
               <pre id="sim-req" class="code-box">POST /api/v1/attendance
-X-API-KEY: dev_*** (stripped in read APIs)
+X-API-KEY: dev_***
 { "rfidUid": "USOS_RFID_101" }</pre>
-            </div>
-            <div>
-              <p class="code-label">API / Gateway Output</p>
+
+              <p class="code-label">API / Socket.IO Output</p>
               <pre id="sim-res" class="code-box">Waiting for simulated event...</pre>
             </div>
           </div>
-        </div>
-      </div>
 
-      <div class="panel log-panel">
-        <div class="panel-head-row">
-          <h3>Live Attendance Stream Preview</h3>
-          <span id="log-count" class="muted-meta">0 events</span>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Time (UTC)</th>
-                <th>Terminal</th>
-                <th>Endpoint</th>
-                <th>RFID / Subject</th>
-                <th>Outcome</th>
-              </tr>
-            </thead>
-            <tbody id="sim-log-body">
-              <tr id="sim-empty-row">
-                <td colspan="5" class="empty-cell">No simulated events yet. Trigger a request above to inspect live dashboard rows.</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <section id="architecture" class="section" aria-labelledby="arch-title">
-      <div class="section-head">
-        <h2 id="arch-title">System Modules &amp; Specs</h2>
-        <p>Explore the exact API endpoints, schema enums, dashboard modules, and physical 3D-printable enclosure.</p>
-      </div>
-
-      <div class="tabs-bar" role="tablist" aria-label="Architecture modules">
-        <button class="tab-btn is-active" type="button" role="tab" aria-selected="true" aria-controls="tab-api" id="btn-tab-api">NestJS API</button>
-        <button class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="tab-schema" id="btn-tab-schema">Prisma Schema</button>
-        <button class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="tab-dashboard" id="btn-tab-dashboard">Dashboard &amp; Electron</button>
-        <button class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="tab-hardware" id="btn-tab-hardware">ESP32 &amp; 3D Enclosure</button>
-      </div>
-
-      <div id="tab-api" class="tab-panel" role="tabpanel" aria-labelledby="btn-tab-api">
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Method &amp; Route</th>
-                <th>Auth</th>
-                <th>Purpose</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><code>POST /api/v1/attendance</code></td>
-                <td><code>X-API-KEY</code></td>
-                <td>Ingests RFID scans from ESP32 terminals and broadcasts Socket.IO events.</td>
-              </tr>
-              <tr>
-                <td><code>POST /api/v1/attendance/manual</code></td>
-                <td>JWT (<code>ADMIN</code>, <code>HR</code>)</td>
-                <td>Creates audited manual check-in/out entries from the dashboard.</td>
-              </tr>
-              <tr>
-                <td><code>POST /api/v1/devices</code></td>
-                <td>JWT (<code>ADMIN</code>)</td>
-                <td>Registers an ESP32 terminal and returns its generated <code>dev_...</code> key once.</td>
-              </tr>
-              <tr>
-                <td><code>GET /api/v1/devices</code> &amp; <code>/:id</code></td>
-                <td>JWT (<code>ADMIN</code>, <code>HR</code>, <code>SUPERVISOR</code>)</td>
-                <td>Returns health telemetry (<code>ONLINE</code>/<code>OFFLINE</code>, <code>HIGH_QUEUE</code>, <code>LOW_MEMORY</code>) without raw API keys.</td>
-              </tr>
-              <tr>
-                <td><code>POST /api/v1/devices/heartbeat</code></td>
-                <td><code>X-API-KEY</code></td>
-                <td>Updates firmware version, free heap, Wi-Fi RSSI, CPU load, and temperature.</td>
-              </tr>
-              <tr>
-                <td><code>GET /api/v1/devices/commands/pending</code></td>
-                <td><code>X-API-KEY</code></td>
-                <td>Lets ESP32 terminals poll and report remote diagnostic command results.</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div id="tab-schema" class="tab-panel" role="tabpanel" aria-labelledby="btn-tab-schema" hidden>
-        <div class="cards-2col">
-          <div class="info-card">
-            <h3>Core Prisma Models</h3>
-            <ul>
-              <li><strong><code>Device</code>:</strong> UUID key, unique hashed/stored <code>apiKey</code>, lifecycle status, telemetry metrics, and remote <code>DeviceCommand</code> queue.</li>
-              <li><strong><code>Employee</code> &amp; <code>Shift</code>:</strong> Links RFID UIDs and employee numbers to <code>FIXED</code>, <code>FLEXIBLE</code>, <code>SPLIT</code>, or <code>ROTATING</code> schedules.</li>
-              <li><strong><code>AttendanceEvent</code> &amp; Records:</strong> Captures accepted/rejected taps, grace-period lateness, automatic checkout, and manual overrides.</li>
-            </ul>
+          <div class="service-card log-card">
+            <div class="panel-header-row">
+              <h3>Live Attendance Stream Preview</h3>
+              <span id="log-count" class="muted-meta">0 events</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Time (UTC)</th>
+                    <th>Terminal</th>
+                    <th>Endpoint</th>
+                    <th>RFID / Subject</th>
+                    <th>Outcome</th>
+                  </tr>
+                </thead>
+                <tbody id="sim-log-body">
+                  <tr id="sim-empty-row">
+                    <td colspan="5" class="empty-cell">No simulated events yet. Trigger a request above to inspect live dashboard rows.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
-          <div class="info-card">
-            <h3>Tracked Enums (PostgreSQL)</h3>
-            <ul>
-              <li><strong><code>DeviceStatus</code>:</strong> <code>ACTIVE</code>, <code>DISABLED</code>, <code>MAINTENANCE</code></li>
-              <li><strong><code>AttendanceStatus</code>:</strong> <code>ON_TIME</code>, <code>LATE</code>, <code>ABSENT</code></li>
-              <li><strong><code>RejectedReason</code>:</strong> <code>UNKNOWN_RFID</code>, <code>EMPLOYEE_DISABLED</code>, <code>INVALID_DEVICE</code>, <code>DUPLICATE_SCAN</code>, <code>INVALID_TIMESTAMP</code></li>
-              <li><strong><code>ScanType</code> / <code>Source</code>:</strong> <code>CHECK_IN</code>, <code>CHECK_OUT</code> / <code>RFID</code>, <code>MANUAL</code></li>
-            </ul>
-          </div>
-        </div>
-      </div>
+        </section>
 
-      <div id="tab-dashboard" class="tab-panel" role="tabpanel" aria-labelledby="btn-tab-dashboard" hidden>
-        <div class="cards-2col">
-          <div class="info-card">
-            <h3>17 Built Next.js Routes</h3>
-            <p>
-              Covers <code>/dashboard</code>, <code>/attendance</code>, <code>/manual-attendance</code>, <code>/devices</code>,
-              <code>/employees</code>, <code>/shifts</code>, <code>/leaves</code>, <code>/analytics</code>, <code>/reports</code>,
-              <code>/audit</code>, <code>/rfid-simulator</code>, <code>/settings</code>, and <code>/users</code>.
-            </p>
-          </div>
-          <div class="info-card">
-            <h3>Desktop Packaging &amp; Exports</h3>
-            <p>
-              Wraps the Next.js console inside <code>Electron 31</code> (NSIS/MSI builds configured in <code>package.json</code>),
-              renders live Recharts heatmaps, and exports filtered attendance reports via ExcelJS and jsPDF.
-            </p>
-          </div>
-        </div>
-      </div>
+        <section id="modules" class="article-section" aria-labelledby="modules-title">
+          <header class="section-header">
+            <h2 id="modules-title" class="article-title">Modules &amp; Specs</h2>
+          </header>
 
-      <div id="tab-hardware" class="tab-panel" role="tabpanel" aria-labelledby="btn-tab-hardware" hidden>
-        <div class="cards-2col">
-          <div class="info-card">
-            <h3>ESP32 Edge Firmware</h3>
-            <p>
-              <code>esp32_hotspot_test/esp32_hotspot_test.ino</code> uses <code>WiFi.h</code> and <code>HTTPClient.h</code> with
-              configurable placeholders (<code>WIFI_SSID</code>, <code>WIFI_PASSWORD</code>, <code>SERVER_IP</code>, <code>DEVICE_API_KEY</code>)
-              to stream heartbeats every 15s and trigger scans via hardware GPIO or RC522 taps.
-            </p>
+          <div class="filter-list tabs-row" role="tablist" aria-label="Architecture modules">
+            <button class="filter-btn is-active" type="button" role="tab" aria-selected="true" aria-controls="tab-api" id="btn-tab-api">NestJS API</button>
+            <button class="filter-btn" type="button" role="tab" aria-selected="false" aria-controls="tab-schema" id="btn-tab-schema">Prisma Schema</button>
+            <button class="filter-btn" type="button" role="tab" aria-selected="false" aria-controls="tab-dashboard" id="btn-tab-dashboard">Next.js &amp; Electron</button>
+            <button class="filter-btn" type="button" role="tab" aria-selected="false" aria-controls="tab-hardware" id="btn-tab-hardware">ESP32 &amp; Enclosure</button>
           </div>
-          <div class="info-card">
-            <h3>Parametric OpenSCAD Enclosure</h3>
-            <p>
-              <code>enclosure.scad</code> exports printable <code>enclosure_base.stl</code> and <code>enclosure_lid.stl</code>
-              sized for an ESP32 DevKit V1, RC522 reader, status LEDs, buzzer, LiPo bay, and TP4056 USB-C charger
-              (<code>42.0 mm</code> height, <code>2.4 mm</code> walls, <code>1.2 mm</code> RF window over the RC522 antenna).
-            </p>
+
+          <div id="tab-api" class="service-card tab-panel" role="tabpanel" aria-labelledby="btn-tab-api">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Route</th>
+                    <th>Auth</th>
+                    <th>Responsibility</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><code>POST /api/v1/attendance</code></td>
+                    <td><code>X-API-KEY</code></td>
+                    <td>Ingests ESP32 RFID scans and broadcasts <code>attendance_scan</code>.</td>
+                  </tr>
+                  <tr>
+                    <td><code>POST /api/v1/attendance/manual</code></td>
+                    <td>JWT (<code>ADMIN</code>, <code>HR</code>)</td>
+                    <td>Logs audited manual check-in/out records from the console.</td>
+                  </tr>
+                  <tr>
+                    <td><code>POST /api/v1/devices</code></td>
+                    <td>JWT (<code>ADMIN</code>)</td>
+                    <td>Registers an ESP32 terminal and returns its <code>dev_...</code> key once.</td>
+                  </tr>
+                  <tr>
+                    <td><code>GET /api/v1/devices</code> &amp; <code>/:id</code></td>
+                    <td>JWT (Staff Roles)</td>
+                    <td>Returns connection status and alerts without exposing raw API keys.</td>
+                  </tr>
+                  <tr>
+                    <td><code>POST /api/v1/devices/heartbeat</code></td>
+                    <td><code>X-API-KEY</code></td>
+                    <td>Updates firmware version, free heap, RSSI, CPU load, and temperature.</td>
+                  </tr>
+                  <tr>
+                    <td><code>GET /api/v1/devices/commands/pending</code></td>
+                    <td><code>X-API-KEY</code></td>
+                    <td>Delivers queued remote diagnostics commands to edge terminals.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
-        </div>
-      </div>
-    </section>
 
-    <section id="quickstart" class="section" aria-labelledby="deploy-title">
-      <div class="section-head">
-        <h2 id="deploy-title">Run Locally with Docker &amp; Node</h2>
-        <p>Verified in GitHub Actions CI across NestJS Jest tests, Next.js/Electron TypeScript builds, and Docker Compose.</p>
-      </div>
+          <div id="tab-schema" class="service-card tab-panel" role="tabpanel" aria-labelledby="btn-tab-schema" hidden>
+            <div class="highlights-grid">
+              <div class="cyber-card">
+                <p class="cyber-label">&gt;_ PRISMA MODELS</p>
+                <h3>Core Relational Tables</h3>
+                <ul class="bullet-list">
+                  <li><code>Device</code>: UUID, unique API key, status, health telemetry, and <code>DeviceCommand</code> queue.</li>
+                  <li><code>Employee</code> &amp; <code>Shift</code>: maps RFID UIDs and employee numbers to shift schedules.</li>
+                  <li><code>AttendanceEvent</code>: immutable log of accepted and rejected terminal taps.</li>
+                </ul>
+              </div>
+              <div class="cyber-card">
+                <p class="cyber-label">&gt;_ POSTGRESQL ENUMS</p>
+                <h3>Typed State Machines</h3>
+                <ul class="bullet-list">
+                  <li><code>DeviceStatus</code>: <code>ACTIVE</code>, <code>DISABLED</code>, <code>MAINTENANCE</code></li>
+                  <li><code>AttendanceStatus</code>: <code>ON_TIME</code>, <code>LATE</code>, <code>ABSENT</code></li>
+                  <li><code>RejectedReason</code>: <code>UNKNOWN_RFID</code>, <code>EMPLOYEE_DISABLED</code>, <code>INVALID_DEVICE</code>, <code>DUPLICATE_SCAN</code>, <code>INVALID_TIMESTAMP</code></li>
+                </ul>
+              </div>
+            </div>
+          </div>
 
-      <div class="cards-2col">
-        <div class="info-card">
-          <h3>1. Start API + PostgreSQL Stack</h3>
-          <pre class="code-box">cd attendance-api
+          <div id="tab-dashboard" class="service-card tab-panel" role="tabpanel" aria-labelledby="btn-tab-dashboard" hidden>
+            <div class="highlights-grid">
+              <div class="cyber-card">
+                <p class="cyber-label">&gt;_ NEXT.JS 16 APP ROUTER</p>
+                <h3>17 Built Operations Routes</h3>
+                <p>
+                  Includes <code>/dashboard</code>, <code>/attendance</code>, <code>/manual-attendance</code>,
+                  <code>/devices</code>, <code>/employees</code>, <code>/shifts</code>, <code>/leaves</code>,
+                  <code>/analytics</code>, <code>/reports</code>, <code>/audit</code>, <code>/rfid-simulator</code>,
+                  <code>/settings</code>, and <code>/users</code>.
+                </p>
+              </div>
+              <div class="cyber-card">
+                <p class="cyber-label">&gt;_ ELECTRON 31 DESKTOP</p>
+                <h3>Bundled Desktop Console</h3>
+                <p>
+                  Packages the dashboard into Windows NSIS/MSI installers with live Socket.IO streaming, Recharts
+                  campus heatmaps, and ExcelJS / jsPDF attendance exports.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div id="tab-hardware" class="service-card tab-panel" role="tabpanel" aria-labelledby="btn-tab-hardware" hidden>
+            <div class="highlights-grid">
+              <div class="cyber-card">
+                <p class="cyber-label">&gt;_ ESP32 EDGE FIRMWARE</p>
+                <h3>Wi-Fi HTTP Terminal</h3>
+                <p>
+                  <code>esp32_hotspot_test/esp32_hotspot_test.ino</code> sends <code>X-API-KEY</code> heartbeats
+                  every 15 seconds and posts RFID scan events to <code>/api/v1/attendance</code>.
+                </p>
+              </div>
+              <div class="cyber-card">
+                <p class="cyber-label">&gt;_ OPENSCAD ENCLOSURE</p>
+                <h3>2-Part Printable Housing</h3>
+                <p>
+                  <code>enclosure.scad</code> generates <code>enclosure_base.stl</code> and
+                  <code>enclosure_lid.stl</code> (<code>42.0 mm</code> height, <code>2.4 mm</code> walls,
+                  <code>1.2 mm</code> top window over the RC522 antenna).
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="deploy" class="article-section" aria-labelledby="deploy-title">
+          <header class="section-header">
+            <h2 id="deploy-title" class="article-title">Deploy &amp; Verify</h2>
+          </header>
+
+          <div class="highlights-grid">
+            <div class="service-card code-card">
+              <h3>1. Docker Compose Stack</h3>
+              <pre class="code-box">cd attendance-api
 cp .env.example .env
-# Generate admin bcrypt hash:
 npm run auth:hash -- "strong-password"
 docker compose up -d --build</pre>
-        </div>
-        <div class="info-card">
-          <h3>2. Launch Dashboard &amp; Run Tests</h3>
-          <pre class="code-box">cd admin-dashboard
+            </div>
+            <div class="service-card code-card">
+              <h3>2. Dashboard &amp; 116 Unit Tests</h3>
+              <pre class="code-box">cd admin-dashboard
 cp .env.example .env
 npm ci &amp;&amp; npm run dev
 
-# Run backend unit suite (116 tests):
 cd ../attendance-api &amp;&amp; npm test -- --runInBand</pre>
-        </div>
-      </div>
-    </section>
-  </main>
+            </div>
+          </div>
+        </section>
+      </main>
 
-  <footer class="site-footer">
-    <div class="container footer-inner">
-      <p>Built by <a href="https://github.com/MoemenSalem2">Moemen Salem</a> &middot; Static documentation site served from <code>docs/</code>.</p>
-      <p>
-        <a href="https://github.com/MoemenSalem2/rfid-attendance-system">Source Repository</a> &middot;
-        <a href="https://github.com/MoemenSalem2/rfid-attendance-system/actions">GitHub Actions CI</a>
-      </p>
+      <footer class="site-footer">
+        <p>Built by <a href="https://moemen.rf.gd/">Moemen Salem</a> &middot; Static documentation site served from <code>docs/</code>.</p>
+        <p><a href="https://github.com/MoemenSalem2/rfid-attendance-system">Source Repository</a></p>
+      </footer>
     </div>
-  </footer>
+  </div>
 
   <script src="./app.js"></script>
 </body>
